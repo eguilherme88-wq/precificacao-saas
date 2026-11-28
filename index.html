@@ -1698,7 +1698,7 @@ function importarBackup(input){
 /* ===== Firebase: login por e-mail e dados na nuvem ===== */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential, updatePassword, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp, collection, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocs, setDoc, deleteDoc, onSnapshot, serverTimestamp, collection, query, where, limit } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp({
   apiKey: 'AIzaSyCNNNbRFphMFg9yyRKPBJFSlUbw-vI80F8',
@@ -1731,13 +1731,39 @@ function agendarEnvio() {
 async function enviarNuvem() {
   if (!docRef) return;
   const json = JSON.stringify(db);
-  if (json === ultimoJson) { setStatus('Dados sincronizados com o Firebase.'); return; }
+  if (json === ultimoJson) { setStatus('Dados sincronizados com o Firebase.'); publicarIntegracao(); return; }
   if (json.length > 950000) { setStatus('⚠️ Dados muito grandes para sincronizar (limite de 1 MB). Exporte um backup.'); return; }
   try {
     await setDoc(docRef, { json, atualizadoEm: serverTimestamp(), versao: 1 });
     ultimoJson = json;
     setStatus('Dados sincronizados com o Firebase · ' + new Date().toLocaleTimeString('pt-BR'));
+    publicarIntegracao();
   } catch (e) { console.error(e); setStatus('⚠️ Não foi possível salvar na nuvem: ' + (e.code || e.message)); }
+}
+/* ===== Integração com o Partner — Gestão de Contratos =====
+   Publica uma cópia das propostas (com clientes, módulos, sistemas e dados da empresa) em
+   integracaoContratos/{chave}. A chave é aleatória (256 bits) e só é conhecida pelo sistema de
+   contratos, que a guarda no próprio banco; assim ele lê as propostas sem pedir senha. */
+let integChave = null, ultimoInteg = null;
+function dadosIntegracao() {
+  const d = db || {};
+  return JSON.stringify({ empresa: d.empresa || {}, sistemas: d.sistemas || [], clientes: d.clientes || [], modulos: d.modulos || [], propostas: d.propostas || [] });
+}
+async function chaveIntegracao(user) {
+  if (integChave) return integChave;
+  const s = await getDocs(query(collection(fs, 'integracaoContratos'), where('ownerUid', '==', user.uid), limit(1)));
+  integChave = !s.empty ? s.docs[0].id : [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('');
+  return integChave;
+}
+async function publicarIntegracao() {
+  const user = fbAuth.currentUser; if (!user) return;
+  const json = dadosIntegracao();
+  if (json === ultimoInteg || json.length > 950000) return;
+  try {
+    const chave = await chaveIntegracao(user);
+    await setDoc(doc(fs, 'integracaoContratos', chave), { ownerUid: user.uid, json, atualizadoEm: serverTimestamp() });
+    ultimoInteg = json;
+  } catch (e) { console.warn('Integração com o sistema de contratos:', e.code || e.message); }
 }
 function aplicarDados(json) {
   const novo = JSON.parse(json);
@@ -1746,6 +1772,7 @@ function aplicarDados(json) {
   try { db = novo; localStorage.setItem(KEY_P, json); } finally { aplicandoRemoto = false; }
   ultimoJson = json;
   try { atualizarTudo(); } catch (e) { console.error(e); }
+  publicarIntegracao();
 }
 async function conectarDados(user) {
   docRef = doc(fs, 'precificacao', user.uid);
@@ -1758,6 +1785,7 @@ async function conectarDados(user) {
       if (temLocal) await enviarNuvem(); // primeira vez: leva os dados deste aparelho para a nuvem
       else setStatus('Dados sincronizados com o Firebase.');
     }
+    publicarIntegracao();
   } catch (e) { console.error(e); setStatus('⚠️ Erro ao acessar a nuvem: ' + (e.code || e.message)); }
   // Atualização em tempo real (alterações feitas em outro aparelho)
   pararEscuta = onSnapshot(docRef, s => {
@@ -1798,7 +1826,7 @@ onAuthStateChanged(fbAuth, user => {
     if (!secEmailAdmin.value) secEmailAdmin.value = user.email;
     conectarDados(user);
   } else {
-    if (pararEscuta) pararEscuta(); pararEscuta = null; if (pararAceites) pararAceites(); pararAceites = null; docRef = null; ultimoJson = null;
+    if (pararEscuta) pararEscuta(); pararEscuta = null; if (pararAceites) pararAceites(); pararAceites = null; docRef = null; ultimoJson = null; integChave = null; ultimoInteg = null;
     loginOverlay.style.display = 'flex';
   }
 });
