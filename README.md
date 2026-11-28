@@ -34,3 +34,7 @@ npm run dist:linux   # gerar .deb e .AppImage (rodar no Linux)
 ```
 
 Para lançar uma nova versão, altere `"version"` em `desktop/package.json` e, se mudar arquivos do app, a constante `VERSAO` em `sw.js`.
+
+## Integração com o Partner — Gestão de Contratos
+
+Com o usuário conectado, o sistema publica automaticamente uma cópia das propostas (com clientes, módulos, sistemas e dados da empresa) em `integracaoContratos/{chave}`. A chave é aleatória (256 bits). O sistema de contratos guarda essa chave e lê as propostas no menu **Propostas Comerciais**, sem pedir senha. Sempre que `firestore.rules` mudar, publique as regras em Firebase → Firestore → Regras.
