@@ -1747,7 +1747,7 @@ async function enviarNuvem() {
 let integChave = null, ultimoInteg = null;
 function dadosIntegracao() {
   const d = db || {};
-  return JSON.stringify({ empresa: d.empresa || {}, sistemas: d.sistemas || [], clientes: d.clientes || [], modulos: d.modulos || [], propostas: d.propostas || [] });
+  return JSON.stringify({ empresa: d.empresa || {}, sistemas: d.sistemas || [], categorias: d.categorias || [], clientes: d.clientes || [], modulos: d.modulos || [], propostas: d.propostas || [] });
 }
 async function chaveIntegracao(user) {
   if (integChave) return integChave;
