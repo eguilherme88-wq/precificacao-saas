@@ -108,6 +108,20 @@ header .header-text{min-width:0}
 .mod-desc{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;line-height:1.5;color:var(--dark);white-space:pre-line}
 .mod-desc.vazia{color:var(--muted);font-style:italic}
 .card-mod{transition:border-color .15s,box-shadow .15s}
+.tipo-prop{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.tipo-op{display:block;margin:0;cursor:pointer;position:relative}
+.tipo-op input{position:absolute;opacity:0;width:1px!important;height:1px;min-height:0!important}
+.tipo-op span{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;font-weight:400;height:100%}
+.tipo-op small{color:var(--muted);font-size:12px}
+.tipo-op input:checked+span{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary) inset}
+.tipo-op input:focus-visible+span{outline:2px solid var(--primary);outline-offset:2px}
+#listaCheckServicos{display:grid;gap:10px;margin-top:10px}
+.serv-item{display:grid;grid-template-columns:minmax(0,1fr) 130px 150px 130px;gap:12px;align-items:end}
+.serv-item label{font-size:12px}
+.serv-sub{font-weight:700;padding-bottom:10px;white-space:nowrap}
+.serv-unico{margin-top:14px;padding:12px 14px;border-radius:10px;background:#eff8ff;border:1px solid #b2ddff;font-size:14px}
+html[data-theme="dark"] .serv-unico{background:#0b2a4a;border-color:#1d4f80}
+@media(max-width:800px){.tipo-prop,.serv-item{grid-template-columns:1fr}}
 .card-mod.selecionado{border-color:var(--primary)!important;box-shadow:0 0 0 1px var(--primary) inset}
 #descSelecionados{margin-top:18px}
 #descSelecionados h3{margin:0 0 10px;font-size:16px}
@@ -303,6 +317,7 @@ html[data-theme="dark"] .menu-btn{background:#182440!important;color:#e4e9f2!imp
     <div class="nav-label">Cadastros</div>
     <button class="tab" onclick="abrir('sistemas',this)">🖥️ Sistemas</button>
     <button class="tab" onclick="abrir('modulos',this)">🧩 Módulos</button>
+    <button class="tab" onclick="abrir('servicos',this)">🛠️ Serviços</button>
     <button class="tab" onclick="abrir('categorias',this)">🏷️ Categorias</button>
     <button class="tab" onclick="abrir('clientes',this)">👥 Clientes</button>
     <div class="nav-label">Comercial</div>
@@ -315,7 +330,7 @@ html[data-theme="dark"] .menu-btn{background:#182440!important;color:#e4e9f2!imp
   <footer class="sidebar-direitos">
     <div>© <span class="ano-atual">2026</span> <b>Partner Precificação SaaS</b>.<br>Todos os direitos reservados.</div>
     <small>Proibida a reprodução, cópia ou distribuição, total ou parcial, sem autorização prévia.</small>
-    <small style="opacity:.6">Versão 08/12/2026 · rev. 8</small>
+    <small style="opacity:.6">Versão 08/12/2026 · rev. 9</small>
   </footer>
 </aside>
 
@@ -458,6 +473,26 @@ html[data-theme="dark"] .menu-btn{background:#182440!important;color:#e4e9f2!imp
     <div class="card"><div id="catTabela"></div></div>
   </section>
 
+  <section id="servicos" class="section">
+    <div class="card form-card">
+      <h2 class="title" id="tituloServico">Cadastrar Serviço</h2>
+      <p class="muted" style="margin-top:-4px">Implantação, treinamento, consultoria, suporte, desenvolvimento sob demanda… Os serviços entram na proposta sozinhos ou junto com os módulos de um sistema.</p>
+      <div class="row row4">
+        <div><label for="svNome">Nome do serviço</label><input id="svNome" placeholder="Ex.: Implantação e treinamento"></div>
+        <div><label for="svCobranca">Forma de cobrança</label><select id="svCobranca"><option value="unico">Pagamento único</option><option value="mensal">Mensal (recorrente)</option></select></div>
+        <div><label for="svValor">Valor por unidade (R$)</label><input id="svValor" type="number" min="0" step="0.01" placeholder="0,00"></div>
+        <div><label for="svUnidade">Unidade de cobrança</label><input id="svUnidade" placeholder="Ex.: hora, projeto, visita"></div>
+      </div>
+      <label for="svDesc" style="margin-top:14px">Descrição do serviço</label><textarea id="svDesc" placeholder="Descreva o que está incluído no serviço..."></textarea>
+      <div class="actions">
+        <button class="primary" id="btnSalvarServico" onclick="salvarServico()">💾 Salvar Serviço</button>
+        <button class="secondary" onclick="limparServicoForm()">↺ Limpar</button>
+        <button class="danger" id="btnCancelarServ" style="display:none" onclick="limparServicoForm()">Cancelar edição</button>
+      </div>
+    </div>
+    <div class="card"><div id="svTabela"></div></div>
+  </section>
+
   <section id="clientes" class="section">
     <div class="card form-card">
       <h2 class="title" id="tituloCliente">Cadastrar Cliente</h2>
@@ -490,7 +525,16 @@ html[data-theme="dark"] .menu-btn{background:#182440!important;color:#e4e9f2!imp
         <div><label>Responsável / Contato</label><input id="pContato" placeholder="Preenchido pelo cadastro" readonly></div>
         <div><label>Data da Proposta</label><input id="pData" type="date"></div>
       </div>
-      
+
+      <div style="margin-top:22px"><label>Tipo da proposta</label>
+        <div class="tipo-prop" role="radiogroup" aria-label="Tipo da proposta">
+          <label class="tipo-op"><input type="radio" name="pTipo" value="sistema" checked onchange="alterarTipoProposta()"><span><b>🖥️ Sistema</b><small>Licença de módulos</small></span></label>
+          <label class="tipo-op"><input type="radio" name="pTipo" value="servico" onchange="alterarTipoProposta()"><span><b>🛠️ Serviços</b><small>Somente serviços</small></span></label>
+          <label class="tipo-op"><input type="radio" name="pTipo" value="ambos" onchange="alterarTipoProposta()"><span><b>🖥️ + 🛠️ Sistema e serviços</b><small>Módulos e serviços na mesma proposta</small></span></label>
+        </div>
+      </div>
+
+      <div id="blocoSistema">
       <div style="margin-top:22px"><label>Sistema (opcional — módulos independentes ficam sempre disponíveis)</label><select id="pSistema" onchange="renderizarCheckModulos();calcularTotalProposta()"></select></div>
       <div class="mods-topo">
         <h3 style="margin:0; font-size:16px;">Módulos disponíveis neste sistema:</h3>
@@ -507,6 +551,12 @@ html[data-theme="dark"] .menu-btn{background:#182440!important;color:#e4e9f2!imp
         <small class="muted">Os valores vêm do cadastro do módulo e podem ser alterados. A alteração vale só para esta proposta.</small>
       </div>
       <div id="descSelecionados" style="display:none"></div>
+      </div>
+      <div id="blocoServicos" style="display:none;margin-top:22px">
+        <h3 style="margin:0;font-size:16px">Serviços da proposta</h3>
+        <small class="muted">Marque os serviços e ajuste a quantidade e o valor. A alteração vale só para esta proposta.</small>
+        <div id="listaCheckServicos"></div>
+      </div>
 
       <div class="row" style="margin-top:20px;">
         <div><label>Meio de Pagamento</label><select id="pMeioPagamento" onchange="alternarOutroPagamento()"><option value="PIX">PIX</option><option value="Transferência bancária">Transferência bancária</option><option value="Boleto">Boleto</option><option value="Outro">Outro</option></select><input id="pMeioOutro" style="display:none;margin-top:8px" placeholder="Informe o outro meio de pagamento"></div>
@@ -518,6 +568,8 @@ html[data-theme="dark"] .menu-btn{background:#182440!important;color:#e4e9f2!imp
       <div class="card" style="background:#f8fafc; margin-top:20px; border:1px solid var(--line);">
         <h3 style="margin:0 0 10px; font-size:16px;">Resumo Financeiro Calculado</h3>
         <div id="linhaHosp" class="hosp-resumo" style="display:none"><div><b>Adicional de hospedagem:</b> <span id="resHosp">R$ 0,00</span></div><small id="resHospDet" class="muted"></small></div>
+        <div id="blocoRecorrente">
+        <p style="margin:5px 0;display:none" id="linhaServMensal"><b>Serviços mensais (incluídos no valor mensal):</b> <span id="resServMensal">R$ 0,00</span></p>
         <p style="margin:5px 0;"><b>Valor mensal:</b> <span id="resMensalProposta">R$ 0,00</span></p>
         <p style="margin:5px 0;"><b>Valor bruto de 12 meses:</b> <span id="resBruto">R$ 0,00</span></p>
         <p style="margin:5px 0;display:none" id="linhaDescVolume"><b>Desconto por volume (10% a partir de 10 módulos):</b> <span id="resDescVolume" style="color:#079455;font-weight:700">- R$ 0,00</span></p>
@@ -530,6 +582,8 @@ html[data-theme="dark"] .menu-btn{background:#182440!important;color:#e4e9f2!imp
           <div class="card opc-card" id="cardOpc1" style="border:2px solid #155eef;background:#fff"><label class="opc-check"><input type="checkbox" id="pOpc1" checked onchange="atualizarOpcoesForm(this)"> Incluir no orçamento</label><span class="badge info">OPÇÃO 1</span><h3 style="margin:10px 0 6px">Pagamento em 12 meses</h3><b id="resParcelas" style="font-size:20px">12 parcelas de R$ 0,00</b><p class="muted" id="resParcelasObs">Sem desconto.</p></div>
           <div class="card opc-card" id="cardOpc2" style="border:2px solid #079455;background:#fff"><label class="opc-check"><input type="checkbox" id="pOpc2" checked onchange="atualizarOpcoesForm(this)"> Incluir no orçamento</label><span class="badge ok">OPÇÃO 2</span><h3 style="margin:10px 0 6px">Pagamento à vista</h3><b id="resTotal" style="font-size:20px">R$ 0,00</b><p class="muted">Desconto de 10% à vista: <span id="resDesconto">R$ 0,00</span></p></div>
         </div>
+        </div>
+        <div id="boxServUnico" class="serv-unico" style="display:none"><b>🛠️ <span id="resServUnicoRot">Serviços de pagamento único</span>:</b> <b id="resServUnico">R$ 0,00</b><br><small class="muted" id="resServUnicoObs"></small></div>
       </div>
 
       <div class="actions">
@@ -603,7 +657,7 @@ const KEY_P='precificacao_modulos_v2';
 const KEY_AUTH='precificacao_auth_v1';
 const HASH_INICIAL='e86f78a8a3caf0b60d8e74e5942aa6d86dc150cd3c03338aef25b7d2d7e3acc7';
 let db=JSON.parse(localStorage.getItem(KEY_P)||'null')||{sistemas:[],categorias:[],clientes:[],modulos:[],propostas:[]};
-db.empresa=db.empresa||{};db.sistemas=db.sistemas||[];db.categorias=db.categorias||[];db.clientes=db.clientes||[];db.modulos=db.modulos||[];db.propostas=db.propostas||[];
+db.empresa=db.empresa||{};db.sistemas=db.sistemas||[];db.categorias=db.categorias||[];db.clientes=db.clientes||[];db.modulos=db.modulos||[];db.servicos=db.servicos||[];db.propostas=db.propostas||[];
 let editandoModId=null,editandoSisId=null,editandoCatId=null,editandoCliId=null;
 let selecionadosMod=new Set(),paginaMod=1,ultimaAlteracaoMassa=null;
 let auth=JSON.parse(localStorage.getItem(KEY_AUTH)||'null')||{usuario:'admin',senhaHash:HASH_INICIAL,emailAdmin:''};
@@ -774,7 +828,7 @@ function abrir(id,el){
   document.getElementById(id).classList.add('active');
   el=el||document.querySelector(`.tab[onclick*="'${id}'"]`);
   if(el){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));el.classList.add('active')}
-  if(id==='proposta') { renderizarCheckModulos(); calcularTotalProposta(); }
+  if(id==='proposta') { renderizarCheckModulos(); renderizarCheckServicos(); calcularTotalProposta(); }
   if(id==='empresa') preencherEmpresaForm();
   document.body.dataset.secao=id; fecharMenu(); window.scrollTo({top:0});
 }
@@ -814,6 +868,67 @@ function salvarCategoria(){const nome=cNome.value.trim();if(!nome)return alert('
 function editarCategoria(id){const c=db.categorias.find(x=>x.id===id);if(!c)return;editandoCatId=id;cNome.value=c.nome;cDesc.value=c.desc||'';tituloCategoria.textContent='Editar Categoria';btnSalvarCategoria.textContent='💾 Salvar Alterações';btnCancelarCat.style.display='inline-block';}
 function limparCategoriaForm(){editandoCatId=null;cNome.value=cDesc.value='';tituloCategoria.textContent='Cadastrar Categoria';btnSalvarCategoria.textContent='💾 Salvar Categoria';btnCancelarCat.style.display='none';}
 function excluirCategoria(id){if(db.modulos.some(m=>m.categoriaId===id))return alert('Não é possível excluir: há módulos vinculados a esta categoria.');if(confirm('Excluir esta categoria?')){db.categorias=db.categorias.filter(x=>x.id!==id);persist();}}
+
+// ===== Serviços =====
+let editandoServId=null;
+function salvarServico(){
+  const nome=svNome.value.trim();if(!nome)return alert('Informe o nome do serviço.');
+  const valor=parseFloat(svValor.value);if(isNaN(valor)||valor<0)return alert('Informe o valor do serviço (pode ser 0).');
+  const dados={nome,cobranca:svCobranca.value==='mensal'?'mensal':'unico',valor:arred(valor),unidade:svUnidade.value.trim(),desc:svDesc.value.trim()};
+  if(editandoServId){const i=db.servicos.findIndex(x=>x.id===editandoServId);if(i>=0)db.servicos[i]={...db.servicos[i],...dados};}
+  else db.servicos.push({id:crypto.randomUUID(),...dados});
+  persist();limparServicoForm();alert('Serviço salvo com sucesso.');
+}
+function editarServico(id){const s=db.servicos.find(x=>x.id===id);if(!s)return;editandoServId=id;svNome.value=s.nome;svCobranca.value=s.cobranca==='mensal'?'mensal':'unico';svValor.value=s.valor??'';svUnidade.value=s.unidade||'';svDesc.value=s.desc||'';tituloServico.textContent='Editar Serviço';btnSalvarServico.textContent='💾 Salvar Alterações';btnCancelarServ.style.display='inline-block';abrir('servicos');svNome.focus();}
+function limparServicoForm(){editandoServId=null;svNome.value=svValor.value=svUnidade.value=svDesc.value='';svCobranca.value='unico';tituloServico.textContent='Cadastrar Serviço';btnSalvarServico.textContent='💾 Salvar Serviço';btnCancelarServ.style.display='none';}
+function excluirServico(id){if(confirm('Excluir este serviço? As propostas já geradas com ele não são alteradas.')){db.servicos=db.servicos.filter(x=>x.id!==id);persist();}}
+function rotuloCobranca(s){return s&&s.cobranca==='mensal'?'Mensal':'Pagamento único';}
+function fmtQtdServ(s){const q=Number(s.qtd)||0;return q.toLocaleString('pt-BR')+(s.unidade?' '+s.unidade:'');}
+function valorServ(s){return fmt(s.total)+(s.cobranca==='mensal'?'/mês':'');}
+function tipoProposta(p){return p&&(p.tipo==='servico'||p.tipo==='ambos')?p.tipo:'sistema';}
+function servicosProposta(p){return Array.isArray(p&&p.servicos)?p.servicos:[];}
+function totalUnicoProposta(p){return arred(servicosProposta(p).filter(s=>s.cobranca!=='mensal').reduce((a,s)=>a+(Number(s.total)||0),0));}
+function totalMensalServicos(p){return arred(servicosProposta(p).filter(s=>s.cobranca==='mensal').reduce((a,s)=>a+(Number(s.total)||0),0));}
+// Há parte recorrente (licença mensal) quando a proposta tem módulos ou serviços mensais
+function temRecorrente(p){return (p.modulosIds||[]).length>0||totalMensalServicos(p)>0;}
+function tipoPropostaForm(){return document.querySelector('input[name="pTipo"]:checked')?.value||'sistema';}
+function definirTipoProposta(t){const r=document.querySelector(`input[name="pTipo"][value="${t}"]`)||document.querySelector('input[name="pTipo"][value="sistema"]');r.checked=true;aplicarTipoProposta();}
+function aplicarTipoProposta(){const t=tipoPropostaForm();blocoSistema.style.display=t==='servico'?'none':'';blocoServicos.style.display=t==='sistema'?'none':'';pMostrarDescVolume.closest('label').style.display=t==='servico'?'none':'';}
+function alterarTipoProposta(){aplicarTipoProposta();calcularTotalProposta();}
+// Estado atual dos serviços no formulário (marcado, quantidade e valor de cada um)
+function estadoServicosForm(){
+  const m=new Map();
+  document.querySelectorAll('#listaCheckServicos .serv-card').forEach(c=>m.set(c.dataset.id,{marcado:c.querySelector('.chk-serv').checked,qtd:c.querySelector('.serv-qtd').value,valor:c.querySelector('.serv-valor').value,snap:c.dataset.snap?JSON.parse(c.dataset.snap):null}));
+  return m;
+}
+function renderizarCheckServicos(estado){
+  estado=estado||estadoServicosForm();
+  const lista=[...db.servicos];
+  // Serviços de uma proposta em edição que foram excluídos do cadastro continuam disponíveis
+  estado.forEach((e,id)=>{if(e.snap&&!lista.some(s=>s.id===id))lista.push(e.snap);});
+  const el=document.getElementById('listaCheckServicos');
+  if(!lista.length){el.innerHTML=`<div class="muted">Nenhum serviço cadastrado. <button class="btn-link" onclick="abrir('servicos')">Cadastrar serviços</button></div>`;return;}
+  el.innerHTML=lista.map(s=>{
+    const e=estado.get(s.id)||{},snap=db.servicos.some(x=>x.id===s.id)?'':esc(JSON.stringify(s));
+    const desc=(s.desc||'').trim();
+    return `<div class="card card-mod serv-card${e.marcado?' selecionado':''}" data-id="${esc(s.id)}" data-cobranca="${s.cobranca==='mensal'?'mensal':'unico'}" ${snap?`data-snap="${snap}"`:''} style="padding:12px;background:#f8fafc;border:1px solid var(--line)">
+      <div class="serv-item">
+        <label class="chk-linha"><input type="checkbox" class="chk-serv" ${e.marcado?'checked':''} onchange="calcularTotalProposta()"><span><b>${esc(s.nome)}</b> <span class="badge ${s.cobranca==='mensal'?'info':'warn'}">${rotuloCobranca(s)}</span>${snap?' <span class="badge warn">Excluído do cadastro</span>':''}${desc?`<br><small class="muted">${esc(desc.length>160?desc.slice(0,160)+'…':desc)}</small>`:''}</span></label>
+        <div><label>Quantidade${s.unidade?' ('+esc(s.unidade)+')':''}</label><input type="number" class="serv-qtd" min="0" step="any" value="${esc(e.qtd??1)}" oninput="calcularTotalProposta()" aria-label="Quantidade de ${esc(s.nome)}"></div>
+        <div><label>Valor unitário (R$)</label><input type="number" class="serv-valor" min="0" step="0.01" value="${esc(e.valor??s.valor??0)}" oninput="calcularTotalProposta()" aria-label="Valor de ${esc(s.nome)}"></div>
+        <div class="serv-sub" aria-live="polite">—</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function servicosSelecionadosForm(){
+  return [...document.querySelectorAll('#listaCheckServicos .serv-card')].filter(c=>c.querySelector('.chk-serv').checked).map(c=>{
+    const id=c.dataset.id,base=db.servicos.find(x=>x.id===id)||(c.dataset.snap?JSON.parse(c.dataset.snap):{});
+    const qtd=parseFloat(c.querySelector('.serv-qtd').value),valor=parseFloat(c.querySelector('.serv-valor').value);
+    const q=isNaN(qtd)?0:qtd,v=isNaN(valor)?0:arred(valor);
+    return {id,nome:base.nome||'',desc:base.desc||'',unidade:base.unidade||'',cobranca:base.cobranca==='mensal'?'mensal':'unico',qtd:q,valor:v,total:arred(q*v)};
+  });
+}
 
 function salvarCliente(){
   const nome=cCliNome.value.trim();if(!nome)return alert('Informe o nome do cliente ou empresa.');
@@ -1015,7 +1130,8 @@ function recalcularProposta(p){
 // Atualiza as propostas já salvas (ex.: geradas antes da regra de desconto por volume)
 (function(){try{let alterou=false;db.propostas.forEach(p=>{if(recalcularProposta(p))alterou=true;});if(alterou)localStorage.setItem(KEY_P,JSON.stringify(db));}catch(e){console.error(e)}})();
 function calcularTotalProposta(){
-  const checkboxes=document.querySelectorAll('#listaCheckModulos input[type="checkbox"]:checked');
+  const tipo=tipoPropostaForm();
+  const checkboxes=tipo==='servico'?[]:document.querySelectorAll('#listaCheckModulos input[type="checkbox"]:checked');
   const modsSel=[...checkboxes].map(cb=>db.modulos.find(x=>x.id===cb.value)).filter(Boolean);
   sincronizarCamposHosp(modsSel);
   atualizarSelTodos();
@@ -1023,6 +1139,22 @@ function calcularTotalProposta(){
   let mensal=somaMensalProposta(modsSel,oh);
   const hosp=calcularHospedagem(modsSel,oh);
   mensal+=hosp.valor;
+  // Serviços: os mensais somam na mensalidade; os de pagamento único ficam à parte
+  document.querySelectorAll('#listaCheckServicos .serv-card').forEach(card=>{
+    const q=parseFloat(card.querySelector('.serv-qtd').value)||0,v=parseFloat(card.querySelector('.serv-valor').value)||0,on=card.querySelector('.chk-serv').checked;
+    card.classList.toggle('selecionado',on);
+    card.querySelector('.serv-sub').textContent=on?fmt(arred(q*v))+(card.dataset.cobranca==='mensal'?'/mês':''):'—';
+  });
+  const servs=tipo==='sistema'?[]:servicosSelecionadosForm();
+  const servMensal=arred(servs.filter(s=>s.cobranca==='mensal').reduce((a,s)=>a+s.total,0)),servUnico=arred(servs.filter(s=>s.cobranca!=='mensal').reduce((a,s)=>a+s.total,0));
+  mensal=arred(mensal+servMensal);
+  const recorrente=modsSel.length>0||servMensal>0;
+  blocoRecorrente.style.display=(recorrente||!servs.length)?'':'none';
+  linhaServMensal.style.display=servMensal?'block':'none';resServMensal.textContent=fmt(servMensal)+'/mês';
+  boxServUnico.style.display=servUnico||(servs.length&&!recorrente)?'block':'none';
+  resServUnico.textContent=fmt(servUnico);
+  resServUnicoRot.textContent=recorrente?'Serviços de pagamento único':'Total da proposta (pagamento único)';
+  resServUnicoObs.textContent=recorrente?'Cobrados uma única vez, à parte da mensalidade. Não recebem os descontos por volume e à vista.':'Os serviços selecionados são cobrados uma única vez.';
   linhaHosp.style.display=hosp.aplica?'block':'none';
   resHosp.textContent=hosp.adicionais?`${hosp.adicionais} × ${fmt(hosp.valorAdicional)} = ${fmt(hosp.valor)}/mês`:'sem adicional';
   resHospDet.textContent=hosp.aplica?textoHospedagem(hosp):'';
@@ -1034,7 +1166,8 @@ function calcularTotalProposta(){
   resDesconto.textContent=fmt(c.desconto);resTotal.textContent=fmt(c.total);
   resParcelas.textContent=`12 parcelas de ${fmt(c.parcela)}`;
   resParcelasObs.textContent=c.temVolume?'Já com 10% de desconto por volume.':'Sem desconto.';
-  if(!qtd){avisoVolume.textContent=modsSel.length?'Somente módulos gratuitos selecionados.':'';avisoVolume.className='aviso-volume';}
+  if(tipo==='servico'){avisoVolume.textContent='';avisoVolume.className='aviso-volume';}
+  else if(!qtd){avisoVolume.textContent=modsSel.length?'Somente módulos gratuitos selecionados.':'';avisoVolume.className='aviso-volume';}
   else if(c.elegivelVolume&&!c.temVolume){avisoVolume.textContent=`⚠️ ${qtd} módulos selecionados: proposta elegível ao desconto por volume de 10%. Marque “Autorizar desconto por volume” para aplicar.`;avisoVolume.className='aviso-volume';}
   else if(c.temVolume){avisoVolume.textContent=`🎉 Desconto por volume aplicado: ${qtd} módulos selecionados (10% sobre o valor total).`;avisoVolume.className='aviso-volume ativo';}
   else{const f=MIN_MODULOS_DESCONTO-qtd;avisoVolume.textContent=`💡 ${qtd} módulo(s) pago(s) selecionado(s). ${f===1?'Falta 1 módulo':'Faltam '+f+' módulos'} para ganhar 10% de desconto por volume.`;avisoVolume.className='aviso-volume';}
@@ -1096,8 +1229,12 @@ aplicarTema(document.documentElement.dataset.theme==='dark'?'dark':'light');
 function salvarProposta(){
   const clienteCad=db.clientes.find(x=>x.id===pCliente.value);
   if(!clienteCad)return alert('Selecione um cliente cadastrado.');
-  const checkboxes=document.querySelectorAll('#listaCheckModulos input[type="checkbox"]:checked');
-  if(!checkboxes.length)return alert('Selecione ao menos um módulo para a proposta.');
+  const tipo=tipoPropostaForm();
+  const checkboxes=tipo==='servico'?[]:[...document.querySelectorAll('#listaCheckModulos input[type="checkbox"]:checked')];
+  const servicos=tipo==='sistema'?[]:servicosSelecionadosForm();
+  if(tipo!=='servico'&&!checkboxes.length)return alert('Selecione ao menos um módulo para a proposta.');
+  if(tipo!=='sistema'&&!servicos.length)return alert('Selecione ao menos um serviço para a proposta.');
+  if(servicos.some(s=>!(s.qtd>0)))return alert('Informe a quantidade de cada serviço selecionado.');
   
   let modulosIds=[];
   let mensal=0;
@@ -1113,12 +1250,15 @@ function salvarProposta(){
   mensal=somaMensalProposta(modsSel,oh);
   const hosp=calcularHospedagem(modsSel,oh);
   const mensalModulos=mensal;mensal=arred(mensal+hosp.valor);
+  const servicosMensal=arred(servicos.filter(s=>s.cobranca==='mensal').reduce((a,s)=>a+s.total,0)),totalUnico=arred(servicos.filter(s=>s.cobranca!=='mensal').reduce((a,s)=>a+s.total,0));
+  mensal=arred(mensal+servicosMensal);
+  const recorrente=modulosIds.length>0||servicosMensal>0;
   const cond=calcularCondicoes(mensal,qtdPagos(modsSel),pAutorizarDesc.checked);
   const {bruto,descontoVolume,subtotal,parcela,desconto,total}=cond;
   const meioPagamento=pMeioPagamento.value==='Outro'?(pMeioOutro.value.trim()||'Outro'):pMeioPagamento.value;
   const emailAceite=pEmailAceite.value.trim(),whatsAceite=pWhatsAceite.value.trim();
   if(!emailAceite&&!whatsAceite)return alert('Informe um e-mail ou WhatsApp para receber o aceite da proposta.');
-  if(!pOpc1.checked&&!pOpc2.checked)return alert('Marque pelo menos uma opção de pagamento (Opção 1 ou Opção 2).');
+  if(recorrente&&!pOpc1.checked&&!pOpc2.checked)return alert('Marque pelo menos uma opção de pagamento (Opção 1 ou Opção 2).');
 
   const proposta={
     id:crypto.randomUUID(),
@@ -1126,8 +1266,10 @@ function salvarProposta(){
     cliente:clienteCad.nome,
     contato:pContato.value.trim(),
     data:pData.value||new Date().toISOString().slice(0,10),
-    sistemaId:pSistema.value,
+    tipo,
+    sistemaId:tipo==='servico'?'':pSistema.value,
     modulosIds,
+    servicos,servicosMensal,totalUnico,
     valores:Object.fromEntries(modulosIds.map(id=>{const m=db.modulos.find(x=>x.id===id);return [id,m?.taxaHospedagem&&oh.taxa!=null?Number(oh.taxa):Number(m?.anual)||0];})),
     mensalModulos,hospedagem:hosp.aplica?{taxaBase:hosp.taxaBase,adicionais:hosp.adicionais,valorAdicional:hosp.valorAdicional,valor:hosp.valor,incluidos:hosp.incluidos,sistemas:hosp.sistemas}:null,
     mensal,bruto,descontoVolume,subtotal,parcela,total,desconto,pagamento:(pOpc1.checked&&pOpc2.checked)?'duas_opcoes':(pOpc1.checked?'parcelado':'avista'),opcoesPagamento:{parcelado:pOpc1.checked,avista:pOpc2.checked},mostrarDescVolume:pMostrarDescVolume.checked,mostrar12Meses:pMostrar12.checked,aplicarDescVolume:pAutorizarDesc.checked,meioPagamento,prazoMeses:12,emailAceite,whatsAceite,status:'Pendente',
@@ -1172,6 +1314,8 @@ function editarProposta(id){
   pContato.value=p.contato||pContato.value;
   pData.value=p.data||new Date().toISOString().slice(0,10);
   pSistema.value=db.sistemas.some(s=>s.id===p.sistemaId)?p.sistemaId:'';
+  definirTipoProposta(tipoProposta(p));
+  renderizarCheckServicos(new Map(servicosProposta(p).map(s=>[s.id,{marcado:true,qtd:s.qtd,valor:s.valor,snap:{id:s.id,nome:s.nome,desc:s.desc,unidade:s.unidade,cobranca:s.cobranca,valor:s.valor}}])));
   renderizarCheckModulos();
   const ids=new Set(p.modulosIds||[]);
   const caixas=[...document.querySelectorAll('#listaCheckModulos input[type="checkbox"]')];
@@ -1199,6 +1343,8 @@ function limparPropostaForm(){
   pCliente.value='';pContato.value='';
   pSistema.value='';pMeioPagamento.value='PIX';pMeioOutro.value='';alternarOutroPagamento();pCondicao.value='';pOpc1.checked=pOpc2.checked=true;atualizarOpcoesForm();pMostrarDescVolume.checked=false;pMostrar12.checked=true;pAutorizarDesc.checked=false;
   pData.value=new Date().toISOString().slice(0,10);
+  definirTipoProposta('sistema');
+  renderizarCheckServicos(new Map());
   renderizarCheckModulos();
   calcularTotalProposta();
 }
@@ -1208,6 +1354,8 @@ function excluirProposta(id){
 }
 function alterarStatusProposta(id,status){const p=db.propostas.find(x=>x.id===id);if(!p)return;p.status=status;p.dataStatus=new Date().toISOString();persist();}
 
+function nomeEscopoProposta(p){const t=tipoProposta(p),sis=db.sistemas.find(s=>s.id===p.sistemaId)?.nome||'Módulos independentes';return t==='servico'?'Serviços':t==='ambos'?sis+' + serviços':sis;}
+function textoServicos(p){const sv=servicosProposta(p);return sv.length?`Serviços (${sv.length}):\n`+sv.map((x,i)=>`${i+1}. ${x.nome} — ${fmtQtdServ(x)} × ${fmt(x.valor)} = ${valorServ(x)} (${rotuloCobranca(x).toLowerCase()})`).join('\n'):'';}
 function dadosProposta(id){
   const p=db.propostas.find(x=>x.id===id);if(!p)return null;
   return {p,cliente:db.clientes.find(x=>x.id===p.clienteId),sistema:db.sistemas.find(x=>x.id===p.sistemaId),modulos:p.modulosIds.map(id=>{const m=db.modulos.find(x=>x.id===id);if(!m)return null;const v=(p.valores&&p.valores[id]!=null)?p.valores[id]:m.anual;return {...m,anual:v,gratuito:!!m.gratuito&&Number(v)===0};}).filter(Boolean)};
@@ -1217,7 +1365,10 @@ function textoProposta(id){
   const c=condicoesProposta(d.p);
   const h=d.p.hospedagem;
   const lista=d.modulos.map((m,i)=>`${i+1}. ${m.nome} (${ehGratuito(m)?'Gratuito':fmt(m.anual)+'/mês'})`).join('\n')+(h&&h.adicionais?`\n+ Adicional de hospedagem: ${h.adicionais} sistema(s) × ${fmt(h.valorAdicional)} = ${fmt(h.valor)}/mês`:'');
-  return `PROPOSTA COMERCIAL Nº ${d.p.id.slice(0,8).toUpperCase()}\n\nCliente: ${d.p.cliente}\nSistema: ${d.sistema?.nome||'Módulos independentes'}\n\nMódulos (${d.modulos.length}):\n${lista}\n\n${mostra12(d.p)?`Valor de 12 meses: ${fmt(c.bruto)}${c.temVolume?`\nDesconto por volume (10%): -${fmt(c.descontoVolume)}\nValor do contrato: ${fmt(c.subtotal)}`:''}`:`Valor mensal: ${fmt(c.parcela)}${c.temVolume?' (com 10% de desconto por volume)':''}`}\n\n${(()=>{const op=opcoesPagamento(d.p);const pc=mostra12(d.p)?`12 parcelas de ${fmt(c.parcela)}`:`mensalidade de ${fmt(c.parcela)}`;return op.ambas?`Opção 1: ${pc}\nOpção 2: à vista por ${fmt(c.total)} (10% de desconto à vista)`:op.parcelado?`Pagamento: ${pc}`:`Pagamento: à vista por ${fmt(c.total)} (10% de desconto à vista)`;})()}\nMeio de pagamento: ${d.p.meioPagamento||'-'}${d.p.condicao?'\nObservação: '+d.p.condicao:''}\n\nA descrição completa de cada módulo está na proposta em PDF.`;
+  const un=totalUnicoProposta(d.p),rec=temRecorrente(d.p),sv=textoServicos(d.p);
+  const cab=`PROPOSTA COMERCIAL Nº ${d.p.id.slice(0,8).toUpperCase()}\n\nCliente: ${d.p.cliente}\n`;
+  if(!rec)return `${cab}\n${sv}\n\nTotal (pagamento único): ${fmt(un)}\nMeio de pagamento: ${d.p.meioPagamento||'-'}${d.p.condicao?'\nObservação: '+d.p.condicao:''}`;
+  return `${cab}Sistema: ${d.sistema?.nome||'Módulos independentes'}\n\n${d.modulos.length?`Módulos (${d.modulos.length}):\n${lista}\n\n`:''}${sv?sv+'\n\n':''}${un?`Serviços de pagamento único: ${fmt(un)} (cobrados à parte)\n\n`:''}${mostra12(d.p)?`Valor de 12 meses: ${fmt(c.bruto)}${c.temVolume?`\nDesconto por volume (10%): -${fmt(c.descontoVolume)}\nValor do contrato: ${fmt(c.subtotal)}`:''}`:`Valor mensal: ${fmt(c.parcela)}${c.temVolume?' (com 10% de desconto por volume)':''}`}\n\n${(()=>{const op=opcoesPagamento(d.p);const pc=mostra12(d.p)?`12 parcelas de ${fmt(c.parcela)}`:`mensalidade de ${fmt(c.parcela)}`;return op.ambas?`Opção 1: ${pc}\nOpção 2: à vista por ${fmt(c.total)} (10% de desconto à vista)`:op.parcelado?`Pagamento: ${pc}`:`Pagamento: à vista por ${fmt(c.total)} (10% de desconto à vista)`;})()}\nMeio de pagamento: ${d.p.meioPagamento||'-'}${d.p.condicao?'\nObservação: '+d.p.condicao:''}\n\nA descrição completa está na proposta em PDF.`;
 }
 function telefoneComPais(v){let n=String(v||'').replace(/\D/g,'');if(n&&n.length<=11)n='55'+n;return n;}
 const URL_PROPOSTA_PUBLICA='https://eguilherme88-wq.github.io/precificacao-saas/proposta.html';
@@ -1268,8 +1419,10 @@ function corpoEmailHtml(id){
   const d=dadosProposta(id);if(!d)return '';
   const c=condicoesProposta(d.p);
   const hE=d.p.hospedagem;
+  const svs=servicosProposta(d.p);
+  const servEmail=svs.length?`<h2 style="color:#155eef;font-size:19px;margin-top:28px">Serviços incluídos</h2><table style="width:100%;border-collapse:collapse;background:#f8fafc;border-radius:10px">${svs.map(x=>`<tr><td style="padding:12px 10px;border-bottom:1px solid #e5e7eb;color:#172033;vertical-align:top"><b>${esc(x.nome)}</b> <span style="color:#667085;font-size:12px">(${esc(rotuloCobranca(x))} · ${esc(fmtQtdServ(x))} × ${fmt(x.valor)})</span>${(x.desc||'').trim()?`<div style="color:#475467;font-size:13px;line-height:1.5;margin-top:4px;white-space:pre-line">${esc(x.desc.trim())}</div>`:''}</td><td style="padding:12px 10px;border-bottom:1px solid #e5e7eb;text-align:right;color:#172033;vertical-align:top;white-space:nowrap">${valorServ(x)}</td></tr>`).join('')}</table>`:'';
   const itens=d.modulos.map(m=>`<tr><td style="padding:12px 10px;border-bottom:1px solid #e5e7eb;color:#172033;vertical-align:top"><b>${esc(m.nome)}</b>${(m.desc||'').trim()?`<div style="color:#475467;font-size:13px;line-height:1.5;margin-top:4px;white-space:pre-line">${esc(m.desc.trim())}</div>`:''}</td><td style="padding:12px 10px;border-bottom:1px solid #e5e7eb;text-align:right;color:#172033;vertical-align:top;white-space:nowrap">${ehGratuito(m)?'Gratuito':fmt(m.anual)+'/mês'}</td></tr>`).join('');
-  return `<div style="background:#f4f7fb;padding:24px;font-family:Arial,sans-serif;color:#172033"><div style="max-width:680px;margin:auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e4e7ec"><div style="background:linear-gradient(135deg,#102a56,#155eef);padding:30px;color:#ffffff"><div style="font-size:13px;opacity:.85">PROPOSTA COMERCIAL</div><h1 style="margin:8px 0 6px;font-size:28px">Solução de software para ${esc(d.p.cliente)}</h1><div style="opacity:.85">Proposta nº ${esc(d.p.id.slice(0,8).toUpperCase())} • ${esc(dataBR(d.p.data))}</div></div><div style="padding:28px"><p style="font-size:16px;line-height:1.6">Olá, <b>${esc(d.p.contato||d.p.cliente)}</b>. Preparamos esta proposta para a contratação do <b>${esc(d.sistema?.nome||'sistema selecionado')}</b>.</p><h2 style="color:#155eef;font-size:19px;margin-top:28px">Módulos incluídos</h2><table style="width:100%;border-collapse:collapse;background:#f8fafc;border-radius:10px">${itens}${hE&&hE.adicionais?`<tr><td style="padding:12px 10px;border-bottom:1px solid #e5e7eb;color:#172033;vertical-align:top"><b>Adicional de hospedagem</b><div style="color:#475467;font-size:13px;line-height:1.5;margin-top:4px">${esc(textoHospedagem(hE))}</div></td><td style="padding:12px 10px;border-bottom:1px solid #e5e7eb;text-align:right;color:#172033;vertical-align:top;white-space:nowrap">${fmt(hE.valor)}/mês</td></tr>`:''}</table>${c.temVolume?`<div style="margin-top:14px;background:#ecfdf3;border:1px solid #abefc6;color:#027a48;padding:12px 14px;border-radius:10px;font-size:14px"><b>Desconto por volume:</b> por contratar ${c.qtd} módulos, ${mostra12(d.p)?`o valor anual de ${fmt(c.bruto)} recebe 10% de desconto (-${fmt(c.descontoVolume)}), ficando em <b>${fmt(c.subtotal)}</b>`:`o valor mensal de ${fmt(c.mensal)} recebe 10% de desconto, ficando em <b>${fmt(c.parcela)}/mês</b>`}.</div>`:''}<h2 style="color:#155eef;font-size:19px;margin-top:28px">${opcoesPagamento(d.p).ambas?'Opções comerciais':'Condição de pagamento'}</h2><table style="width:100%;border-spacing:10px 0"><tr>${opcoesPagamento(d.p).parcelado?`<td style="width:${opcoesPagamento(d.p).ambas?'50%':'100%'};padding:18px;border:2px solid #155eef;border-radius:10px;vertical-align:top"><div style="font-size:12px;color:#155eef;font-weight:bold">${mostra12(d.p)?'PARCELADO':'MENSALIDADE'}</div><div style="font-size:21px;font-weight:bold;margin:8px 0">${mostra12(d.p)?`12 × ${fmt(c.parcela)}`:`${fmt(c.parcela)}/mês`}</div><div style="color:#667085;font-size:13px">${mostra12(d.p)?`Total: ${fmt(c.subtotal)}`:'Pagamento mensal'}</div></td>`:''}${opcoesPagamento(d.p).avista?`<td style="width:${opcoesPagamento(d.p).ambas?'50%':'100%'};padding:18px;border:2px solid #079455;border-radius:10px;vertical-align:top"><div style="font-size:12px;color:#079455;font-weight:bold">À VISTA • 10% OFF</div><div style="font-size:21px;font-weight:bold;margin:8px 0">${fmt(c.total)}</div><div style="color:#667085;font-size:13px">Economia de ${fmt(c.desconto+c.descontoVolume)}</div></td>`:''}</tr></table><p style="margin:24px 0;color:#475467"><b>Meio de pagamento:</b> ${esc(d.p.meioPagamento||'-')}</p><div style="text-align:center;margin:32px 0"><a href="${esc(linkAceite(d.p))}" style="display:inline-block;background:#079455;color:#ffffff;text-decoration:none;padding:15px 30px;border-radius:9px;font-weight:bold;font-size:16px">${linkPublico(d.p)?'Ver proposta e aceitar':'✓ Aceitar proposta'}</a><p style="color:#667085;font-size:12px;margin-top:10px">${linkPublico(d.p)?'Ao clicar, a proposta abre no navegador com o botão de aceite.':'Ao clicar, será aberta uma mensagem de confirmação do aceite.'}</p></div>${d.p.condicao?`<div style="background:#fffaeb;padding:12px;border-radius:8px"><b>Observação:</b> ${esc(d.p.condicao)}</div>`:''}</div><div style="background:#f8fafc;padding:18px 28px;color:#667085;font-size:12px;text-align:center">Esta proposta contém as condições comerciais apresentadas no sistema.</div></div></div>`;
+  return `<div style="background:#f4f7fb;padding:24px;font-family:Arial,sans-serif;color:#172033"><div style="max-width:680px;margin:auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e4e7ec"><div style="background:linear-gradient(135deg,#102a56,#155eef);padding:30px;color:#ffffff"><div style="font-size:13px;opacity:.85">PROPOSTA COMERCIAL</div><h1 style="margin:8px 0 6px;font-size:28px">${d.modulos.length?'Solução de software':'Proposta de serviços'} para ${esc(d.p.cliente)}</h1><div style="opacity:.85">Proposta nº ${esc(d.p.id.slice(0,8).toUpperCase())} • ${esc(dataBR(d.p.data))}</div></div><div style="padding:28px"><p style="font-size:16px;line-height:1.6">Olá, <b>${esc(d.p.contato||d.p.cliente)}</b>. Preparamos esta proposta ${d.modulos.length?`para a contratação do <b>${esc(d.sistema?.nome||'sistema selecionado')}</b>${servicosProposta(d.p).length?' e dos serviços abaixo':''}`:'com os serviços abaixo'}.</p>${d.modulos.length?`<h2 style="color:#155eef;font-size:19px;margin-top:28px">Módulos incluídos</h2><table style="width:100%;border-collapse:collapse;background:#f8fafc;border-radius:10px">${itens}${hE&&hE.adicionais?`<tr><td style="padding:12px 10px;border-bottom:1px solid #e5e7eb;color:#172033;vertical-align:top"><b>Adicional de hospedagem</b><div style="color:#475467;font-size:13px;line-height:1.5;margin-top:4px">${esc(textoHospedagem(hE))}</div></td><td style="padding:12px 10px;border-bottom:1px solid #e5e7eb;text-align:right;color:#172033;vertical-align:top;white-space:nowrap">${fmt(hE.valor)}/mês</td></tr>`:''}</table>`:''}${servEmail}${c.temVolume?`<div style="margin-top:14px;background:#ecfdf3;border:1px solid #abefc6;color:#027a48;padding:12px 14px;border-radius:10px;font-size:14px"><b>Desconto por volume:</b> por contratar ${c.qtd} módulos, ${mostra12(d.p)?`o valor anual de ${fmt(c.bruto)} recebe 10% de desconto (-${fmt(c.descontoVolume)}), ficando em <b>${fmt(c.subtotal)}</b>`:`o valor mensal de ${fmt(c.mensal)} recebe 10% de desconto, ficando em <b>${fmt(c.parcela)}/mês</b>`}.</div>`:''}${temRecorrente(d.p)?`<h2 style="color:#155eef;font-size:19px;margin-top:28px">${opcoesPagamento(d.p).ambas?'Opções comerciais':'Condição de pagamento'}</h2><table style="width:100%;border-spacing:10px 0"><tr>${opcoesPagamento(d.p).parcelado?`<td style="width:${opcoesPagamento(d.p).ambas?'50%':'100%'};padding:18px;border:2px solid #155eef;border-radius:10px;vertical-align:top"><div style="font-size:12px;color:#155eef;font-weight:bold">${mostra12(d.p)?'PARCELADO':'MENSALIDADE'}</div><div style="font-size:21px;font-weight:bold;margin:8px 0">${mostra12(d.p)?`12 × ${fmt(c.parcela)}`:`${fmt(c.parcela)}/mês`}</div><div style="color:#667085;font-size:13px">${mostra12(d.p)?`Total: ${fmt(c.subtotal)}`:'Pagamento mensal'}</div></td>`:''}${opcoesPagamento(d.p).avista?`<td style="width:${opcoesPagamento(d.p).ambas?'50%':'100%'};padding:18px;border:2px solid #079455;border-radius:10px;vertical-align:top"><div style="font-size:12px;color:#079455;font-weight:bold">À VISTA • 10% OFF</div><div style="font-size:21px;font-weight:bold;margin:8px 0">${fmt(c.total)}</div><div style="color:#667085;font-size:13px">Economia de ${fmt(c.desconto+c.descontoVolume)}</div></td>`:''}</tr></table>`:''}${totalUnicoProposta(d.p)?`<div style="margin-top:14px;padding:16px 18px;border:2px solid #175cd3;border-radius:10px;background:#eff8ff"><div style="font-size:12px;color:#175cd3;font-weight:bold">${temRecorrente(d.p)?'SERVIÇOS · PAGAMENTO ÚNICO':'TOTAL DA PROPOSTA · PAGAMENTO ÚNICO'}</div><div style="font-size:21px;font-weight:bold;margin:6px 0">${fmt(totalUnicoProposta(d.p))}</div>${temRecorrente(d.p)?'<div style="color:#667085;font-size:13px">Cobrado uma única vez, à parte da mensalidade.</div>':''}</div>`:''}<p style="margin:24px 0;color:#475467"><b>Meio de pagamento:</b> ${esc(d.p.meioPagamento||'-')}</p><div style="text-align:center;margin:32px 0"><a href="${esc(linkAceite(d.p))}" style="display:inline-block;background:#079455;color:#ffffff;text-decoration:none;padding:15px 30px;border-radius:9px;font-weight:bold;font-size:16px">${linkPublico(d.p)?'Ver proposta e aceitar':'✓ Aceitar proposta'}</a><p style="color:#667085;font-size:12px;margin-top:10px">${linkPublico(d.p)?'Ao clicar, a proposta abre no navegador com o botão de aceite.':'Ao clicar, será aberta uma mensagem de confirmação do aceite.'}</p></div>${d.p.condicao?`<div style="background:#fffaeb;padding:12px;border-radius:8px"><b>Observação:</b> ${esc(d.p.condicao)}</div>`:''}</div><div style="background:#f8fafc;padding:18px 28px;color:#667085;font-size:12px;text-align:center">Esta proposta contém as condições comerciais apresentadas no sistema.</div></div></div>`;
 }
 function dataBR(v){const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}/${m[2]}/${m[1]}`:String(v||'');}
 function htmlProposta(id,modo='imprimir'){
@@ -1288,7 +1441,13 @@ function htmlProposta(id,modo='imprimir'){
   const hP=d.p.hospedagem;
   const linhaHosp=hP&&hP.adicionais?`<tr class="linha-hosp"><td class="n">+</td><td><div class="mod-nome">Adicional de hospedagem<span class="cat">${hP.adicionais} sistema${hP.adicionais===1?'':'s'} × ${fmt(hP.valorAdicional)}</span></div><p class="mod-desc">${esc(textoHospedagem(hP))}</p></td><td class="v">${fmt(hP.valor)}</td>${m12?`<td class="v">${fmt(hP.valor*12)}</td>`:''}</tr>`:'';
   const contatoCli=[cli.email,cli.telefone].filter(Boolean).map(esc).join(' · ');
+  const servs=servicosProposta(d.p),temMods=d.modulos.length>0,rec=temRecorrente(d.p),unico=totalUnicoProposta(d.p),servMens=totalMensalServicos(d.p);
+  const mensMods=arred(c.mensal-servMens);
+  let nSec=0;const sec=()=>String(++nSec).padStart(2,'0');
+  const linhasServ=servs.map((x,i)=>{const desc=(x.desc||'').trim();return `<tr><td class="n">${String(i+1).padStart(2,'0')}</td><td><div class="mod-nome">${esc(x.nome)}<span class="cat">${rotuloCobranca(x)}</span></div>${desc?`<p class="mod-desc">${esc(desc)}</p>`:''}</td><td class="v">${esc(fmtQtdServ(x))}</td><td class="v">${fmt(x.valor)}</td><td class="v">${valorServ(x)}</td></tr>`;}).join('');
   const css=`
+.unico{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:14px;padding:14px 16px;border:2px solid #175cd3;border-radius:10px;background:#eff8ff;break-inside:avoid}
+.unico .rot{font-size:8.5pt;font-weight:700;color:#175cd3;text-transform:uppercase;letter-spacing:.04em}.unico .obs{font-size:9pt;color:#667085}.unico .valor{font-size:16pt;font-weight:800;color:#102a56;white-space:nowrap}
 .itens tr.linha-hosp td{background:#fffaeb!important}
 @page{size:A4;margin:14mm 14mm 16mm}
 *{box-sizing:border-box}
@@ -1371,26 +1530,33 @@ ${modo==='imprimir'?`<div class="barra"><span>Proposta comercial nº ${num}</spa
   </header>
 
   <section class="capa">
-    <div class="eyebrow">Licenciamento de software · ${m12?'12 meses':'mensal'}</div>
-    <h1>${esc(d.sistema?.nome||'Módulos de software')}</h1>
+    <div class="eyebrow">${[temMods?`Licenciamento de software · ${m12?'12 meses':'mensal'}`:'',servs.length?'Prestação de serviços':''].filter(Boolean).join(' + ')}</div>
+    <h1>${esc(temMods?(d.sistema?.nome||'Módulos de software'):'Proposta de serviços')}</h1>
     <div class="cliente-sub">${esc(d.p.cliente)}</div>
-    <p>Apresentamos o escopo dos módulos propostos, ${d.modulos.some(m=>(m.desc||'').trim())?'com a descrição das funcionalidades de cada um, ':''}o investimento e as condições comerciais para o licenciamento${m12?' anual':''}.</p>
+    <p>${temMods?`Apresentamos o escopo dos módulos propostos${servs.length?' e dos serviços':''}, ${d.modulos.some(m=>(m.desc||'').trim())?'com a descrição das funcionalidades de cada um, ':''}o investimento e as condições comerciais para o licenciamento${m12?' anual':''}.`:'Apresentamos o escopo dos serviços propostos, o investimento e as condições comerciais.'}</p>
   </section>
 
   <div class="partes">
     ${ct?`<div class="parte"><h4>Apresentada por</h4><div class="nome">${esc(ct.empresa)}</div>${ct.cnpj?`<div class="l">CNPJ: ${esc(ct.cnpj)}</div>`:''}${ct.nome?`<div class="l">${esc(ct.nome)}${ct.cargo?' · '+esc(ct.cargo):''}</div>`:''}${[ct.email,ct.telefone].filter(Boolean).length?`<div class="l">${[ct.email,ct.telefone].filter(Boolean).map(esc).join(' · ')}</div>`:''}${[ct.endereco,ct.cidade].filter(Boolean).length?`<div class="l">${[ct.endereco,ct.cidade].filter(Boolean).map(esc).join(' · ')}</div>`:''}</div>`:''}
     <div class="parte"><h4>Preparada para</h4><div class="nome">${esc(d.p.cliente)}</div>${cli.documento?`<div class="l">CPF/CNPJ: ${esc(cli.documento)}</div>`:''}${d.p.contato?`<div class="l">A/C: ${esc(d.p.contato)}</div>`:''}${contatoCli?`<div class="l">${contatoCli}</div>`:''}${cli.cidade?`<div class="l">${esc(cli.cidade)}</div>`:''}</div>
-    <div class="parte"><h4>Resumo da proposta</h4><dl><dt>Sistema</dt><dd>${esc(d.sistema?.nome||'Módulos independentes')}</dd><dt>Módulos</dt><dd>${d.modulos.length}</dd>${m12?'<dt>Vigência</dt><dd>12 meses</dd>':''}<dt>Pagamento</dt><dd>${esc(d.p.meioPagamento||'-')}</dd></dl></div>
+    <div class="parte"><h4>Resumo da proposta</h4><dl>${temMods?`<dt>Sistema</dt><dd>${esc(d.sistema?.nome||'Módulos independentes')}</dd><dt>Módulos</dt><dd>${d.modulos.length}</dd>`:''}${servs.length?`<dt>Serviços</dt><dd>${servs.length}</dd>`:''}${m12&&rec?'<dt>Vigência</dt><dd>12 meses</dd>':''}<dt>Pagamento</dt><dd>${esc(d.p.meioPagamento||'-')}</dd></dl></div>
   </div>
 
-  <h2><span>01</span>Escopo · módulos e funcionalidades</h2>
+  ${temMods?`<h2><span>${sec()}</span>Escopo · módulos e funcionalidades</h2>
   <table class="itens"><thead><tr><th>#</th><th>Módulo</th><th class="v">Mensal</th>${m12?'<th class="v">12 meses</th>':''}</tr></thead>
     <tbody>${linhas}${linhaHosp}
-    <tr class="total-row"><td colspan="2">Total (${d.modulos.length} módulo${d.modulos.length===1?'':'s'})</td><td>${fmt(c.mensal)}</td>${m12?`<td>${fmt(c.bruto)}</td>`:''}</tr></tbody>
-  </table>
+    <tr class="total-row"><td colspan="2">Total (${d.modulos.length} módulo${d.modulos.length===1?'':'s'})</td><td>${fmt(mensMods)}</td>${m12?`<td>${fmt(arred(mensMods*12))}</td>`:''}</tr></tbody>
+  </table>`:''}
 
-  <h2><span>02</span>Investimento</h2>
-  <div class="invest">
+  ${servs.length?`<h2><span>${sec()}</span>Escopo · serviços</h2>
+  <table class="itens"><thead><tr><th>#</th><th>Serviço</th><th class="v">Qtd.</th><th class="v">Valor unit.</th><th class="v">Total</th></tr></thead>
+    <tbody>${linhasServ}
+    ${servMens?`<tr class="total-row"><td colspan="4">Serviços mensais (somados à mensalidade)</td><td>${fmt(servMens)}/mês</td></tr>`:''}
+    ${unico?`<tr class="total-row"><td colspan="4">Serviços de pagamento único</td><td>${fmt(unico)}</td></tr>`:''}</tbody>
+  </table>`:''}
+
+  <h2><span>${sec()}</span>Investimento</h2>
+  ${rec?`<div class="invest">
     <div>
       <table class="resumo">
         ${m12?`<tr><td>Valor anual (12 × ${fmt(c.mensal)})</td><td class="v">${fmt(c.bruto)}</td></tr>
@@ -1404,20 +1570,23 @@ ${modo==='imprimir'?`<div class="barra"><span>Proposta comercial nº ${num}</spa
       ${opcoesPagamento(d.p).parcelado?`<div class="opcao"><div class="rot">${opcoesPagamento(d.p).ambas?'Opção 1 · ':''}${m12?'Parcelado':'Mensalidade'}</div><div class="valor">${m12?`12 × ${fmt(c.parcela)}`:`${fmt(c.parcela)}/mês`}</div><div class="obs">${m12?`Total de ${fmt(c.subtotal)}${c.temVolume?', já com desconto por volume':''}`:(c.temVolume?'Já com desconto por volume':'Pagamento mensal')}</div></div>`:''}
       ${opcoesPagamento(d.p).avista?`<div class="opcao destaque"><div class="rot">${opcoesPagamento(d.p).ambas?'Opção 2 · ':''}À vista · 10% off</div><div class="valor">${fmt(c.total)}</div><div class="obs">Economia de ${fmt(c.desconto+c.descontoVolume)}${m12?' sobre o valor anual':''}</div></div>`:''}
     </div>
-  </div>
+  </div>`:''}
+  ${unico?`<div class="unico"><div><div class="rot">${rec?'Serviços · pagamento único':'Total da proposta · pagamento único'}</div><div class="obs">${rec?'Cobrado uma única vez, à parte da mensalidade.':`${servs.length} serviço${servs.length===1?'':'s'}, conforme o escopo acima.`}</div></div><div class="valor">${fmt(unico)}</div></div>`:''}
 
-  <h2><span>03</span>Condições comerciais</h2>
+  <h2><span>${sec()}</span>Condições comerciais</h2>
   <ul class="cond">
-    <li>${m12?'Licença de uso dos módulos listados pelo período de 12 meses.':'Licença de uso dos módulos listados, com pagamento mensal.'}</li>
+    ${temMods?`<li>${m12?'Licença de uso dos módulos listados pelo período de 12 meses.':'Licença de uso dos módulos listados, com pagamento mensal.'}</li>`:''}
+    ${servMens?`<li>Serviços mensais (${fmt(servMens)}/mês) incluídos na mensalidade${temMods?' junto com a licença':''}.</li>`:''}
+    ${unico?`<li>Serviços de pagamento único: <b>${fmt(unico)}</b>, cobrados uma única vez${rec?', à parte da mensalidade e sem os descontos por volume e à vista':''}.</li>`:''}
     <li>Meio de pagamento: <b>${esc(d.p.meioPagamento||'-')}</b>.</li>
-    ${opcoesPagamento(d.p).parcelado?`<li>${m12?`Pagamento parcelado em 12 vezes de ${fmt(c.parcela)}.`:`Mensalidade de ${fmt(c.parcela)}.`}</li>`:''}
-    ${opcoesPagamento(d.p).avista?'<li>Pagamento à vista com 10% de desconto sobre o valor do contrato.</li>':''}
-    ${d.p.mostrarDescVolume?`<li>Desconto por volume de 10% para propostas a partir de ${MIN_MODULOS_DESCONTO} módulos${c.temVolume?' (aplicado nesta proposta)':''}.</li>`:''}
+    ${rec&&opcoesPagamento(d.p).parcelado?`<li>${m12?`Pagamento parcelado em 12 vezes de ${fmt(c.parcela)}.`:`Mensalidade de ${fmt(c.parcela)}.`}</li>`:''}
+    ${rec&&opcoesPagamento(d.p).avista?'<li>Pagamento à vista com 10% de desconto sobre o valor do contrato.</li>':''}
+    ${temMods&&d.p.mostrarDescVolume?`<li>Desconto por volume de 10% para propostas a partir de ${MIN_MODULOS_DESCONTO} módulos${c.temVolume?' (aplicado nesta proposta)':''}.</li>`:''}
     ${d.p.condicao?`<li>Observação: ${esc(d.p.condicao)}</li>`:''}
   </ul>
 
   <section class="aceite">
-    <h2><span>04</span>Aceite</h2>
+    <h2><span>${sec()}</span>Aceite</h2>
     <p>Declaro estar de acordo com o escopo e as condições comerciais descritas nesta proposta.</p>
     <div class="assin-ele">
       <div>${d.p.aceite?`<div class="aceite-eletronico">✅ <b>Aceite eletrônico da contratante</b><br>Data e hora: <b>${esc(dataHoraBR(d.p.aceite.dataHora))}</b> (horário de Brasília)<br>Aceito por: <b>${esc(d.p.aceite.nome||'')}</b> · ${esc(d.p.aceite.email||'')}<br><span style="font-size:8pt;color:#067647">Registro do aceite: ${esc(d.p.linkToken||'')}</span></div>`:'<div class="aguardando">⏳ Aguardando aceite eletrônico da contratante pelo link da proposta.</div>'}</div>
@@ -1472,10 +1641,11 @@ async function gerarArquivoPdf(id){
 function baixarArquivo(file){
   const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
+function resumoEscopo(d){const n=d.modulos.length,sv=servicosProposta(d.p).length,ps=[];if(n)ps.push(`do ${d.sistema?.nome||'sistema'}, com ${n} módulo(s)`);if(sv)ps.push(`${n?'':'de '}${sv} serviço(s)`);return ps.join(' e ');}
 function mensagemEnvio(id,comAnexo){
   const d=dadosProposta(id);if(!d)return '';const c=condicoesProposta(d.p);
   const num=d.p.id.slice(0,8).toUpperCase();
-  return `Olá${d.p.contato?', '+d.p.contato:''}! ${comAnexo?'Segue em anexo (PDF)':'Segue'} a proposta comercial nº ${num} do ${d.sistema?.nome||'sistema'} para ${d.p.cliente}, com ${d.modulos.length} módulo(s).\n\n${(()=>{const op=opcoesPagamento(d.p);const pc=mostra12(d.p)?`12 parcelas de ${fmt(c.parcela)}`:`mensalidade de ${fmt(c.parcela)}`;return op.ambas?`Opção 1: ${pc}\nOpção 2: à vista por ${fmt(c.total)}`:op.parcelado?`Pagamento: ${pc}`:`Pagamento à vista: ${fmt(c.total)}`;})()}${c.temVolume?'\n(já com 10% de desconto por volume)':''}\n\n✅ Para aceitar a proposta:\n${linkAceite(d.p)}`;
+  return `Olá${d.p.contato?', '+d.p.contato:''}! ${comAnexo?'Segue em anexo (PDF)':'Segue'} a proposta comercial nº ${num} ${resumoEscopo(d)} para ${d.p.cliente}.\n\n${!temRecorrente(d.p)?`Valor (pagamento único): ${fmt(totalUnicoProposta(d.p))}`:(()=>{const op=opcoesPagamento(d.p);const pc=mostra12(d.p)?`12 parcelas de ${fmt(c.parcela)}`:`mensalidade de ${fmt(c.parcela)}`;return op.ambas?`Opção 1: ${pc}\nOpção 2: à vista por ${fmt(c.total)}`:op.parcelado?`Pagamento: ${pc}`:`Pagamento à vista: ${fmt(c.total)}`;})()}${c.temVolume?'\n(já com 10% de desconto por volume)':''}${temRecorrente(d.p)&&totalUnicoProposta(d.p)?`\n+ Serviços de pagamento único: ${fmt(totalUnicoProposta(d.p))}`:''}\n\n✅ Para aceitar a proposta:\n${linkAceite(d.p)}`;
 }
 
 // Abre a tela de escrever do Gmail já preenchida (funciona mesmo sem programa de e-mail configurado no computador)
@@ -1579,7 +1749,7 @@ function atualizarTudo(){
   kPropostas.textContent=db.propostas.length;
   kAceitas.textContent=db.propostas.filter(p=>(p.status||'Pendente')==='Aceita').length;
   
-  let soma=db.propostas.reduce((acc,x)=>acc+(x.total||0),0);
+  let soma=db.propostas.reduce((acc,x)=>acc+(x.total||0)+totalUnicoProposta(x),0);
   kMediaSetup.textContent=db.propostas.length?fmt(soma/db.propostas.length):'R$ 0,00';
   kMediaMensal.textContent='Licença anual';
 
@@ -1612,6 +1782,7 @@ function atualizarTudo(){
   contadorSis.innerHTML=`<span class="chip">🖥️ ${listaSistemas.length} de ${db.sistemas.length} sistema(s)</span>`;
 
   sisTabela.innerHTML=listaSistemas.length?`<table><thead><tr><th>Sistema</th><th>Categoria</th><th>Descrição</th><th>Módulos</th><th>Soma mensal</th><th>Ações</th></tr></thead><tbody>${listaSistemas.map(s=>{const ms=qtdModSis(s.id);return `<tr><td><b>${esc(s.nome)}</b></td><td>${esc(db.categorias.find(c=>c.id===s.categoriaId)?.nome||'-')}</td><td>${esc(s.desc)}</td><td class="qtd-mod">${ms.length?`<button class="btn-link" onclick="verModulosDoSistema('${s.id}')" title="Ver módulos deste sistema">${ms.length} módulo(s)</button>`:'<span class="muted">0</span>'}</td><td class="nowrap">${fmt(ms.reduce((a,m)=>a+(Number(m.anual)||0),0))}</td><td><button class="secondary" onclick="editarSistema('${s.id}')">✏️ Editar</button> <button class="danger" onclick="excluirSistema('${s.id}')">Excluir</button></td></tr>`}).join('')}</tbody></table>`:`<div class="empty">${db.sistemas.length&&buscaSisAtiva?'Nenhum sistema encontrado para esta busca.':'Nenhum sistema cadastrado.'}</div>`;
+  svTabela.innerHTML=db.servicos.length?`<table><thead><tr><th>Serviço</th><th>Cobrança</th><th>Valor</th><th>Unidade</th><th>Ações</th></tr></thead><tbody>${db.servicos.map(x=>`<tr><td><b>${esc(x.nome)}</b>${x.desc?`<br><small class="muted">${esc(x.desc)}</small>`:''}</td><td><span class="badge ${x.cobranca==='mensal'?'info':'warn'}">${rotuloCobranca(x)}</span></td><td class="nowrap">${fmt(x.valor)}${x.cobranca==='mensal'?'/mês':''}</td><td>${esc(x.unidade||'-')}</td><td class="nowrap"><button class="secondary" onclick="editarServico('${x.id}')">✏️ Editar</button> <button class="danger" onclick="excluirServico('${x.id}')">Excluir</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum serviço cadastrado.</div>';
   catTabela.innerHTML=db.categorias.length?`<table><thead><tr><th>Categoria</th><th>Descrição</th><th>Ações</th></tr></thead><tbody>${db.categorias.map(c=>`<tr><td><b>${esc(c.nome)}</b></td><td>${esc(c.desc)}</td><td><button class="secondary" onclick="editarCategoria('${c.id}')">✏️ Editar</button> <button class="danger" onclick="excluirCategoria('${c.id}')">Excluir</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma categoria cadastrada.</div>';
   cliTabela.innerHTML=db.clientes.length?`<table><thead><tr><th>Cliente / Empresa</th><th>CPF / CNPJ</th><th>Contato</th><th>Telefone</th><th>E-mail</th><th>Cidade</th><th>Ações</th></tr></thead><tbody>${db.clientes.map(c=>`<tr><td><b>${esc(c.nome)}</b></td><td>${esc(c.documento||'-')}</td><td>${esc(c.contato||'-')}</td><td>${esc(c.telefone||'-')}</td><td>${esc(c.email||'-')}</td><td>${esc(c.cidade||'-')}</td><td class="nowrap"><button class="secondary" onclick="editarCliente('${c.id}')">✏️ Editar</button> <button class="danger" onclick="excluirCliente('${c.id}')">Excluir</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum cliente cadastrado.</div>';
 
@@ -1629,10 +1800,10 @@ function atualizarTudo(){
   atualizarPreviewMassa();
 
   histTabela.innerHTML=db.propostas.length?`<table><thead><tr><th>Data</th><th>Cliente</th><th>Sistema</th><th>Opções comerciais</th><th>Valor total</th><th>Status</th><th>Ações</th></tr></thead><tbody>${db.propostas.map(p=>{
-    const st=p.status||'Pendente';return `<tr><td class="nowrap">${esc(dataBR(p.data))}</td><td><b>${esc(p.cliente)}</b><br><small class="muted">${esc(p.contato)}</small>${p.aceite?`<br><span class="badge ok" title="${esc(p.aceite.nome)} · ${esc(p.aceite.email)}">✅ Aceita online ${esc(dataHoraBR(p.aceite.dataHora))}</span>`:(p.linkPublicado?'<br><small class="muted" title="O link da proposta foi gerado. Confirme no seu e-mail/WhatsApp se a mensagem foi enviada.">🔗 link gerado</small>':'')}</td><td>${esc(db.sistemas.find(s=>s.id===p.sistemaId)?.nome||'Módulos independentes')}</td><td>${(()=>{const c=condicoesProposta(p);const op=opcoesPagamento(p);return `${op.parcelado?(mostra12(p)?`12 × ${fmt(c.parcela)}`:`${fmt(c.parcela)}/mês`):`À vista ${fmt(c.total)}`}${op.ambas?'<br><small>ou à vista com 10%</small>':op.parcelado?'<br><small>somente parcelado</small>':'<br><small>somente à vista (10% off)</small>'}${c.temVolume?'<br><span class="badge ok">−10% volume</span>':''}`})()}</td><td><b>${opcoesPagamento(p).avista?fmt(p.total):(mostra12(p)?fmt(p.subtotal??p.total):fmt(p.parcela)+'/mês')}</b></td><td><select onchange="alterarStatusProposta('${p.id}',this.value)" style="min-width:110px"><option ${st==='Pendente'?'selected':''}>Pendente</option><option ${st==='Aceita'?'selected':''}>Aceita</option><option ${st==='Recusada'?'selected':''}>Recusada</option></select></td><td class="nowrap"><button class="secondary" onclick="editarProposta('${p.id}')">✏️ Editar</button> <button class="secondary" onclick="gerarPdfProposta('${p.id}')">📄 PDF</button> <button class="secondary" onclick="abrirEnvio('${p.id}','whatsapp')">💬 WhatsApp</button> <button class="secondary" onclick="abrirEnvio('${p.id}','email')">✉️ E-mail</button> <button class="danger" onclick="excluirProposta('${p.id}')">Excluir</button></td></tr>`;
+    const st=p.status||'Pendente';return `<tr><td class="nowrap">${esc(dataBR(p.data))}</td><td><b>${esc(p.cliente)}</b><br><small class="muted">${esc(p.contato)}</small>${p.aceite?`<br><span class="badge ok" title="${esc(p.aceite.nome)} · ${esc(p.aceite.email)}">✅ Aceita online ${esc(dataHoraBR(p.aceite.dataHora))}</span>`:(p.linkPublicado?'<br><small class="muted" title="O link da proposta foi gerado. Confirme no seu e-mail/WhatsApp se a mensagem foi enviada.">🔗 link gerado</small>':'')}</td><td>${esc(nomeEscopoProposta(p))}</td><td>${!temRecorrente(p)?'Pagamento único':(()=>{const c=condicoesProposta(p);const op=opcoesPagamento(p);return `${op.parcelado?(mostra12(p)?`12 × ${fmt(c.parcela)}`:`${fmt(c.parcela)}/mês`):`À vista ${fmt(c.total)}`}${op.ambas?'<br><small>ou à vista com 10%</small>':op.parcelado?'<br><small>somente parcelado</small>':'<br><small>somente à vista (10% off)</small>'}${c.temVolume?'<br><span class="badge ok">−10% volume</span>':''}`})()}</td><td><b>${!temRecorrente(p)?fmt(totalUnicoProposta(p)):(opcoesPagamento(p).avista?fmt(p.total):(mostra12(p)?fmt(p.subtotal??p.total):fmt(p.parcela)+'/mês'))}</b>${temRecorrente(p)&&totalUnicoProposta(p)?`<br><small>+ ${fmt(totalUnicoProposta(p))} em serviços (único)</small>`:''}</td><td><select onchange="alterarStatusProposta('${p.id}',this.value)" style="min-width:110px"><option ${st==='Pendente'?'selected':''}>Pendente</option><option ${st==='Aceita'?'selected':''}>Aceita</option><option ${st==='Recusada'?'selected':''}>Recusada</option></select></td><td class="nowrap"><button class="secondary" onclick="editarProposta('${p.id}')">✏️ Editar</button> <button class="secondary" onclick="gerarPdfProposta('${p.id}')">📄 PDF</button> <button class="secondary" onclick="abrirEnvio('${p.id}','whatsapp')">💬 WhatsApp</button> <button class="secondary" onclick="abrirEnvio('${p.id}','email')">✉️ E-mail</button> <button class="danger" onclick="excluirProposta('${p.id}')">Excluir</button></td></tr>`;
   }).join('')}</tbody></table>`:'<div class="empty">Nenhuma proposta gerada ainda.</div>';
 
-  dashTabela.innerHTML=db.propostas.length?`<table><thead><tr><th>Data</th><th>Cliente</th><th>Pagamento</th><th>Valor à vista</th><th>Status</th></tr></thead><tbody>${db.propostas.slice(0,5).map(p=>{const st=p.status||'Pendente',cl=st==='Aceita'?'ok':st==='Recusada'?'warn':'info';return `<tr><td class="nowrap">${esc(dataBR(p.data))}</td><td><b>${esc(p.cliente)}</b></td><td>12 parcelas ou à vista<br><small>${esc(p.meioPagamento||'')}</small></td><td>${fmt(p.total)}</td><td><span class="badge ${cl}">${st==='Aceita'?'✅ ':st==='Recusada'?'❌ ':'⏳ '}${st}</span></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Nenhuma proposta registrada.</div>';
+  dashTabela.innerHTML=db.propostas.length?`<table><thead><tr><th>Data</th><th>Cliente</th><th>Pagamento</th><th>Valor à vista</th><th>Status</th></tr></thead><tbody>${db.propostas.slice(0,5).map(p=>{const st=p.status||'Pendente',cl=st==='Aceita'?'ok':st==='Recusada'?'warn':'info';return `<tr><td class="nowrap">${esc(dataBR(p.data))}</td><td><b>${esc(p.cliente)}</b></td><td>${temRecorrente(p)?'12 parcelas ou à vista':'Pagamento único'}<br><small>${esc(p.meioPagamento||'')}</small></td><td>${fmt((temRecorrente(p)?Number(p.total)||0:0)+totalUnicoProposta(p))}</td><td><span class="badge ${cl}">${st==='Aceita'?'✅ ':st==='Recusada'?'❌ ':'⏳ '}${st}</span></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Nenhuma proposta registrada.</div>';
 }
 
 function atualizarSelects(){const sis=mSistema.value,cat=mCat.value,scat=sCat.value;sCat.innerHTML='<option value="">Nenhuma</option>'+db.categorias.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');if(db.categorias.some(c=>c.id===scat))sCat.value=scat;mSistema.innerHTML='<option value="">Selecione...</option><option value="independente">🔹 Módulo independente (sem sistema)</option>'+db.sistemas.map(s=>`<option value="${s.id}">${esc(s.nome)}</option>`).join('');mCat.innerHTML='<option value="">Selecione...</option>'+db.categorias.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');if(db.sistemas.some(s=>s.id===sis))mSistema.value=sis;if(db.categorias.some(c=>c.id===cat))mCat.value=cat;}
@@ -1754,7 +1925,7 @@ async function enviarNuvem() {
 let integChave = null, ultimoInteg = null;
 function dadosIntegracao() {
   const d = db || {};
-  return JSON.stringify({ empresa: d.empresa || {}, sistemas: d.sistemas || [], categorias: d.categorias || [], clientes: d.clientes || [], modulos: d.modulos || [], propostas: d.propostas || [] });
+  return JSON.stringify({ empresa: d.empresa || {}, sistemas: d.sistemas || [], categorias: d.categorias || [], clientes: d.clientes || [], modulos: d.modulos || [], servicos: d.servicos || [], propostas: d.propostas || [] });
 }
 async function chaveIntegracao(user) {
   if (integChave) return integChave;
@@ -1774,7 +1945,7 @@ async function publicarIntegracao() {
 }
 function aplicarDados(json) {
   const novo = JSON.parse(json);
-  ['sistemas','categorias','clientes','modulos','propostas'].forEach(k => novo[k] = novo[k] || []);
+  ['sistemas','categorias','clientes','modulos','servicos','propostas'].forEach(k => novo[k] = novo[k] || []);
   aplicandoRemoto = true;
   try { db = novo; localStorage.setItem(KEY_P, json); } finally { aplicandoRemoto = false; }
   ultimoJson = json;
@@ -1788,7 +1959,7 @@ async function conectarDados(user) {
     const snap = await getDoc(docRef);
     if (snap.exists() && snap.data().json) aplicarDados(snap.data().json);
     else {
-      const temLocal = ['sistemas','categorias','clientes','modulos','propostas'].some(k => (db[k] || []).length);
+      const temLocal = ['sistemas','categorias','clientes','modulos','servicos','propostas'].some(k => (db[k] || []).length);
       if (temLocal) await enviarNuvem(); // primeira vez: leva os dados deste aparelho para a nuvem
       else setStatus('Dados sincronizados com o Firebase.');
     }
